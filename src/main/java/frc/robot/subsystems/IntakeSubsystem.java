@@ -6,7 +6,6 @@ package frc.robot.subsystems;
 
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.util.sendable.SendableBuilder;
-import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.InstantCommand;
@@ -15,6 +14,7 @@ import frc.demacia.utils.motors.TalonFXMotor;
 import frc.demacia.utils.sensors.LimitSwitch;
 import frc.robot.commands.CalibrationCommand;
 import frc.robot.constants.IntakeConstants.IntakeState;
+import frc.robot.commands.IntakeCommand;
 
 import static frc.robot.constants.IntakeConstants.*;
 
@@ -27,12 +27,8 @@ public class IntakeSubsystem extends SubsystemBase {
   private final LimitSwitch deployLimitSwitch;
 
   private IntakeState state;
-
+  private IntakeCommand intakeCommand;
   private boolean isCalibrated;
-
-  private double testDeployAngle = 0;
-  private double testRollersDuty = 0;
-  private double testAlignerDuty = 0;
 
   public IntakeSubsystem() {
     rollersMotor = new TalonFXMotor(ROLLERS_MOTOR_CONFIG);
@@ -73,14 +69,18 @@ public class IntakeSubsystem extends SubsystemBase {
     deployMotor.setDuty(duty);
   }
 
-  public void setDeployPosition(double position) {
+  private void setWantedDeployPosition(double position) {
     deployMotor.setMotion(position);
   }
 
   public void setDeployAngle(double angle) {
+    if (!isCalibrated) {
+      return;
+    }
     double clampedAngle = MathUtil.clamp(angle, CLOSED_DEPLOY_ANGLE, OPEN_DEPLOY_ANGLE); // limit deploy angle to only between the closed and open angle
-    setDeployPosition(clampedAngle); 
-  }
+    setWantedDeployPosition(clampedAngle); 
+    } 
+  
 
   // Coast or brake
   public void setDeployBrake() {
@@ -106,16 +106,16 @@ public class IntakeSubsystem extends SubsystemBase {
   public void setCalibrated() {
     deployMotor.setEncoderPosition(CLOSED_DEPLOY_ANGLE);
     isCalibrated = true;
-    setState(IntakeState.CLOSED);
+    setDeployBrake();
   }
 
   public boolean getIsCalibrated() {
     return isCalibrated;
   }
 
-  public boolean isAtAngle(double deployAngle) {    
+  public boolean isIntakeReady(double wantedDeployAngle) {    
     double currentAngle = deployMotor.getCurrentAngle();
-    return (Math.abs(currentAngle - deployAngle) < ANGLE_TOLORANCE);
+    return (Math.abs(currentAngle - wantedDeployAngle) < ANGLE_TOLORANCE);
   }
 
   public double getDeployAngle() {
@@ -126,19 +126,6 @@ public class IntakeSubsystem extends SubsystemBase {
     return !deployLimitSwitch.get(); 
   }
 
-  // Get test values
-  public double getTestDeployAngle() {
-    return testDeployAngle;
-  }
-
-  public double getTestRollersDuty() {
-    return testRollersDuty;
-  }
-
-  public double getTestAlignerDuty() {
-    return testAlignerDuty;
-  }
-  
 
   // Stop
   public void stopRollers() {
@@ -159,16 +146,13 @@ public class IntakeSubsystem extends SubsystemBase {
     stopAligner();
   }
 
-
-  // Set state and reset values for TESTING
-  public void resetTestValues() {
-    testDeployAngle = 0;
-    testRollersDuty = 0;
-    testAlignerDuty = 0;
+  public void setIntakeCommand(IntakeCommand command) {
+    this.intakeCommand = command;
   }
+
   public void setState(IntakeState newState) {
     if (this.state == IntakeState.TESTING && newState!= IntakeState.TESTING) { // if you change a state after you're in testing, it resets the test values back to 0
-      resetTestValues();
+      intakeCommand.resetTestValues();
     } 
     state = newState;
   }
@@ -182,9 +166,6 @@ public class IntakeSubsystem extends SubsystemBase {
     super.initSendable(builder);
     builder.setSmartDashboardType("IntakeSubsystem");
 
-    builder.addDoubleProperty("Target Deploy Angle (Degrees)",() -> Math.toDegrees(testDeployAngle), (angle) -> testDeployAngle = Math.toRadians(angle));
-    builder.addDoubleProperty("Target Rollers Duty",() -> testRollersDuty, (duty) -> testRollersDuty = duty);
-    builder.addDoubleProperty("Target Aligner Duty",() -> testAlignerDuty, (duty) -> testAlignerDuty = duty);
     builder.addBooleanProperty("Is Calibrated", () -> getIsCalibrated(), null);
     builder.addDoubleProperty("Deploy Angle ()",() -> Math.toDegrees(getDeployAngle()),null);
   }

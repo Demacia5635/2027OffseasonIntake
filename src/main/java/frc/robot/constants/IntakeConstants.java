@@ -39,9 +39,9 @@ public final class IntakeConstants {
         public static final double KG = 1;
 
         // TODO: Change Motion Magic
-        private static final double MOTION_MAGIC_VELOCITY = 80;
-        private static final double MOTION_MAGIC_ACCEL = 160;
-        private static final double MOTION_MAGIC_JERK = 0;
+        private static final double MOTION_MAGIC_VELOCITY = 2;
+        private static final double MOTION_MAGIC_ACCEL = 4;
+        private static final double MOTION_MAGIC_JERK = 30;
 
         // Deploy motor config
         public static final int DEPLOY_MOTOR_ID = -1;
@@ -88,8 +88,8 @@ public final class IntakeConstants {
         public static final double CALIBRATION_DUTY = -0.1;
 
         // TODO: Change deploy angles
-        public static final double CLOSED_DEPLOY_ANGLE = Math.toRadians(0.0);
-        public static final double OPEN_DEPLOY_ANGLE = Math.toRadians(90.0); 
+        public static final double CLOSED_DEPLOY_ANGLE = Math.toRadians(90);
+        public static final double OPEN_DEPLOY_ANGLE = Math.toRadians(0.0); 
         public static final double ANGLE_TOLORANCE = Math.toRadians(5); 
 
         public enum IntakeState {
