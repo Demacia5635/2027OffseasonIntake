@@ -4,15 +4,12 @@
 
 package frc.robot.subsystems;
 
-import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.util.sendable.SendableBuilder;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.InstantCommand;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.demacia.utils.motors.TalonFXMotor;
 import frc.demacia.utils.sensors.LimitSwitch;
-import frc.robot.commands.CalibrationCommand;
 import frc.robot.constants.IntakeConstants.IntakeState;
 import frc.robot.commands.IntakeCommand;
 
@@ -21,35 +18,23 @@ import static frc.robot.constants.IntakeConstants.*;
 public class IntakeSubsystem extends SubsystemBase {
 
   private final TalonFXMotor rollersMotor;
-  private final TalonFXMotor alignerMotor;
 
-  private final TalonFXMotor deployMotor;
   private final LimitSwitch deployLimitSwitch;
 
   private IntakeState state;
   private IntakeCommand intakeCommand;
-  private boolean isCalibrated;
 
   public IntakeSubsystem() {
     rollersMotor = new TalonFXMotor(ROLLERS_MOTOR_CONFIG);
-    alignerMotor = new TalonFXMotor(ALIGNER_MOTOR_CONFIG);
-    deployMotor = new TalonFXMotor(DEPLOY_MOTOR_CONFIG);
     deployLimitSwitch = new LimitSwitch(LIMIT_SWITCH_CONFIG);
 
     SmartDashboard.putData("Intake Subsystem", this);
-    SmartDashboard.putData("Calibration Command", new CalibrationCommand(this));
-    SmartDashboard.putData("Set Brake Deploy", new InstantCommand(this::setDeployBrake, this).ignoringDisable(true));
-    SmartDashboard.putData("Set Coast Deploy", new InstantCommand(this::setDeployCoast, this).ignoringDisable(true));
-    SmartDashboard.putData("Start Manual Calibration", new InstantCommand(this::startManualCalibration, this));
-    SmartDashboard.putData("Finish Manual Calibration", new InstantCommand(this::finishManualCalibration, this));
-    
     addStateChooser();
   }
 
-
   public void addStateChooser() {
     SendableChooser<IntakeState> stateChooser = new SendableChooser<>();
-    stateChooser.setDefaultOption(IntakeState.IDLE.name(), IntakeState.IDLE); // default  
+    stateChooser.setDefaultOption(IntakeState.IDLE.name(), IntakeState.IDLE); // default
     for (IntakeState state : IntakeState.values()) {
       stateChooser.addOption(state.name(), state);
     }
@@ -61,89 +46,8 @@ public class IntakeSubsystem extends SubsystemBase {
     rollersMotor.setDuty(duty);
   }
 
-  public void setAlignerDuty(double duty) {
-    alignerMotor.setDuty(duty);
-  }
-
-  public void setDeployDuty(double duty) {
-    deployMotor.setDuty(duty);
-  }
-
-  private void setWantedDeployPosition(double position) {
-    deployMotor.setMotion(position);
-  }
-
-  public void setDeployAngle(double angle) {
-    if (!isCalibrated) {
-      return;
-    }
-    double clampedAngle = MathUtil.clamp(angle, CLOSED_DEPLOY_ANGLE, OPEN_DEPLOY_ANGLE); // limit deploy angle to only between the closed and open angle
-    setWantedDeployPosition(clampedAngle); 
-    } 
-  
-
-  // Coast or brake
-  public void setDeployBrake() {
-    deployMotor.setNeutralMode(true);
-  }
-
-    public void setDeployCoast() {
-    deployMotor.setNeutralMode(false);
-  }
-
-  // Calibration
-  public void startManualCalibration() {
-    stopAll();
-    setDeployCoast();;
-    isCalibrated = false;
-  }
-    public void finishManualCalibration() {
-    deployMotor.setEncoderPosition(CLOSED_DEPLOY_ANGLE);
-    setDeployBrake();
-    isCalibrated = true;
-  }
-
-  public void setCalibrated() {
-    deployMotor.setEncoderPosition(CLOSED_DEPLOY_ANGLE);
-    isCalibrated = true;
-    setDeployBrake();
-  }
-
-  public boolean getIsCalibrated() {
-    return isCalibrated;
-  }
-
-  public boolean isIntakeReady(double wantedDeployAngle) {    
-    double currentAngle = deployMotor.getCurrentAngle();
-    return (Math.abs(currentAngle - wantedDeployAngle) < ANGLE_TOLORANCE);
-  }
-
-  public double getDeployAngle() {
-    return deployMotor.getCurrentAngle();
-  }
-
-  public boolean isDeployClosed() {
-    return !deployLimitSwitch.get(); 
-  }
-
-
-  // Stop
   public void stopRollers() {
     rollersMotor.stop();
-  }
-
-  public void stopAligner() {
-    alignerMotor.stop();
-  }
-
-  public void stopDeploy() {
-    deployMotor.stop();
-  }
-
-  public void stopAll() {
-    stopDeploy();
-    stopRollers();
-    stopAligner();
   }
 
   public void setIntakeCommand(IntakeCommand command) {
@@ -151,10 +55,16 @@ public class IntakeSubsystem extends SubsystemBase {
   }
 
   public void setState(IntakeState newState) {
-    if (this.state == IntakeState.TESTING && newState!= IntakeState.TESTING) { // if you change a state after you're in testing, it resets the test values back to 0
+    if (this.state == IntakeState.TESTING && newState != IntakeState.TESTING) { // if you change a state after you're in
+                                                                                // testing, it resets the test values
+                                                                                // back to 0
       intakeCommand.resetTestValues();
-    } 
+    }
     state = newState;
+  }
+
+  public boolean isDeployClosed() {
+    return !deployLimitSwitch.get();
   }
 
   public IntakeState getState() {
@@ -165,10 +75,10 @@ public class IntakeSubsystem extends SubsystemBase {
   public void initSendable(SendableBuilder builder) {
     super.initSendable(builder);
     builder.setSmartDashboardType("IntakeSubsystem");
-
-    builder.addBooleanProperty("Is Calibrated", () -> getIsCalibrated(), null);
-    builder.addDoubleProperty("Deploy Angle ()",() -> Math.toDegrees(getDeployAngle()),null);
+    builder.addBooleanProperty("Deploy Closed", this::isDeployClosed, null);
+    builder.addStringProperty("State", () -> state != null ? state.name() : "NONE", null);
   }
+
   @Override
   public void periodic() {
   }

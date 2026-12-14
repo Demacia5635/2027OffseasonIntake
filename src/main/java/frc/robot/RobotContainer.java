@@ -9,12 +9,8 @@ import edu.wpi.first.util.sendable.SendableBuilder;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import frc.demacia.utils.DemaciaUtils;
-import frc.demacia.utils.controller.CommandController;
-import frc.demacia.utils.controller.CommandController.ControllerType;
 import frc.demacia.utils.log.LogManager;
-import frc.robot.constants.Constants;
 import frc.robot.subsystems.IntakeSubsystem;
-import frc.robot.commands.ControllerTestingCommand;
 import frc.robot.commands.IntakeCommand;
 
 public class RobotContainer implements Sendable {
@@ -26,19 +22,15 @@ public class RobotContainer implements Sendable {
   // Subsystem & controller:
   private final IntakeSubsystem intakeSubsystem;
   private final IntakeCommand intakeCommand;
-  private final CommandController controller;
-  private final ControllerTestingCommand controllerTestingCommand;
 
   public RobotContainer() {
     intakeSubsystem = new IntakeSubsystem();
     intakeCommand = new IntakeCommand(intakeSubsystem);
-    controller = new CommandController(Constants.ControllerConstants.XBOX_CONTROLLER_PORT, ControllerType.kXbox);
 
     SmartDashboard.putData("RC", this);
     new DemaciaUtils(() -> getIsComp(), () -> getIsRed());
 
 
-    controllerTestingCommand = new ControllerTestingCommand(controller, intakeSubsystem);
     intakeSubsystem.setDefaultCommand(intakeCommand);
 
 

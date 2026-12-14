@@ -12,9 +12,7 @@ public class IntakeCommand extends Command {
 
   private final IntakeSubsystem intake;
 
-  private double testDeployAngle = 0;
   private double testRollersDuty = 0;
-  private double testAlignerDuty = 0;
 
   public IntakeCommand(IntakeSubsystem intake) {
     this.intake = intake;
@@ -23,17 +21,13 @@ public class IntakeCommand extends Command {
   }
 
   public void resetTestValues() {
-    testAlignerDuty = 0;
     testRollersDuty = 0;
-    testDeployAngle = 0
 ;  }
 
   @Override
   public void initSendable(SendableBuilder builder) {
       super.initSendable(builder);
-    builder.addDoubleProperty("Target Deploy Angle (Degrees)",() -> Math.toDegrees(testDeployAngle), (angle) -> testDeployAngle = Math.toRadians(angle));
     builder.addDoubleProperty("Target Rollers Duty",() -> testRollersDuty, (duty) -> testRollersDuty = duty);
-    builder.addDoubleProperty("Target Aligner Duty",() -> testAlignerDuty, (duty) -> testAlignerDuty = duty);
   }
   @Override
   public void initialize() {
@@ -43,35 +37,22 @@ public class IntakeCommand extends Command {
   public void execute() {
     switch (intake.getState()) {
       case INTAKING, EJECTING, DEPLOYED_IDLE, CLOSED:
-      if (!intake.getIsCalibrated()) {
-        intake.stopAll();
-        break;
-      }
-      intake.setDeployAngle(intake.getState().deployAngle);
-
-      if (!intake.isIntakeReady(intake.getState().deployAngle)) {
-        intake.setRollersDuty(0);
-        intake.setAlignerDuty(0);
-      }
       intake.setRollersDuty(intake.getState().rollersDuty);
-      intake.setAlignerDuty(intake.getState().alignerDuty);
       break;
 
       case TESTING:
-        intake.setDeployAngle(testDeployAngle);
         intake.setRollersDuty(testRollersDuty);
-        intake.setAlignerDuty(testAlignerDuty);
         break;
 
       case IDLE:
-        intake.stopAll();
+        intake.stopRollers();
         break;
     }
   }
 
   @Override
   public void end(boolean interrupted) {
-    intake.stopAll();
+    intake.stopRollers();
   }
 
   @Override
