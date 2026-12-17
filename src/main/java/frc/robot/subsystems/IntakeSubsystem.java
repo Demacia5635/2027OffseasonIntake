@@ -9,7 +9,6 @@ import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.demacia.utils.motors.TalonFXMotor;
-import frc.demacia.utils.sensors.LimitSwitch;
 import frc.robot.constants.IntakeConstants.IntakeState;
 import frc.robot.commands.IntakeCommand;
 
@@ -19,16 +18,17 @@ public class IntakeSubsystem extends SubsystemBase {
 
   private final TalonFXMotor rollersMotor;
 
-  private final LimitSwitch deployLimitSwitch;
+  // private final LimitSwitch deployLimitSwitch;
 
   private IntakeState state;
   private IntakeCommand intakeCommand;
 
   public IntakeSubsystem() {
     rollersMotor = new TalonFXMotor(ROLLERS_MOTOR_CONFIG);
-    deployLimitSwitch = new LimitSwitch(LIMIT_SWITCH_CONFIG);
+    // deployLimitSwitch = new LimitSwitch(LIMIT_SWITCH_CONFIG);
 
     SmartDashboard.putData("Intake Subsystem", this);
+    state = IntakeState.IDLE;
     addStateChooser();
   }
 
@@ -63,9 +63,9 @@ public class IntakeSubsystem extends SubsystemBase {
     state = newState;
   }
 
-  public boolean isDeployClosed() {
-    return !deployLimitSwitch.get();
-  }
+  // public boolean isDeployClosed() {
+  //   return !deployLimitSwitch.get();
+  // }
 
   public IntakeState getState() {
     return state;
@@ -75,7 +75,7 @@ public class IntakeSubsystem extends SubsystemBase {
   public void initSendable(SendableBuilder builder) {
     super.initSendable(builder);
     builder.setSmartDashboardType("IntakeSubsystem");
-    builder.addBooleanProperty("Deploy Closed", this::isDeployClosed, null);
+    // builder.addBooleanProperty("Deploy Closed", this::isDeployClosed, null);
     builder.addStringProperty("State", () -> state != null ? state.name() : "NONE", null);
   }
 

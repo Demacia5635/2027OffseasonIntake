@@ -15,19 +15,17 @@ public final class IntakeConstants {
         public static final Canbus CANBUS = Canbus.Rio;
 
         // Rollers motor config
-        public static final int ROLLERS_MOTOR_ID = 1;
+        public static final int ROLLERS_MOTOR_ID = 10;
         public static final String ROLLERS_MOTOR_NAME = "Rollers Motor";
         public static final boolean ROLLERS_BRAKE = true;
-        public static final boolean ROLLERS_INVERT = false;
-        public static final double ROLLERS_GEAR_RATIO = 1;
+        public static final boolean ROLLERS_INVERT = true;
         public static final double ROLLERS_MAX_CURRENT = 40;
 
         public static final TalonFXConfig ROLLERS_MOTOR_CONFIG = new TalonFXConfig(ROLLERS_MOTOR_ID, CANBUS,
                         ROLLERS_MOTOR_NAME)
                         .withBrake(ROLLERS_BRAKE)
                         .withInvert(ROLLERS_INVERT)
-                        .withCurrent(ROLLERS_MAX_CURRENT)
-                        .withRadiansMotor(ROLLERS_GEAR_RATIO);
+                        .withCurrent(ROLLERS_MAX_CURRENT);
 
         // Limit Switch
         public static final int LIMIT_SWITCH_ID = 1;
